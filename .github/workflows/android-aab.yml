@@ -7,6 +7,9 @@ on:
       - 'android/**'
       - '.github/workflows/android-aab.yml'
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -31,3 +34,10 @@ jobs:
           path: |
             android/app/build/outputs/bundle/release/*.aab
             android/app/build/outputs/apk/debug/*.apk
+      - name: Attach to a draft release (private until published)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="build-${{ github.run_number }}"
+          gh release create "$TAG" --draft --target "${{ github.sha }}" --title "Android build $TAG" --notes "Unsigned AAB + debug APK" \
+            android/app/build/outputs/bundle/release/*.aab android/app/build/outputs/apk/debug/*.apk
