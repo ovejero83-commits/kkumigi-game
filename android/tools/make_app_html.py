@@ -33,9 +33,8 @@ sub('<link href="https://fonts.googleapis.com/css2?family=Jua&display=swap" rel=
     "<style>@font-face{font-family:Jua;src:url(jua.ttf) format('truetype');font-display:block}</style>")
 sub('<button class="mute" id="qrOpen">', '<button class="mute" id="qrOpen" style="display:none">')
 sub('<p class="hint">사진을 꾹 누르면 휴대폰 사진첩에 저장할 수 있어요.</p>',
-    '<p class="hint">\'사진첩에 저장\'을 누르면 휴대폰 사진첩에 들어가요.</p>')
-sub('<div class="row"><button class="soft" id="vDel">지우기</button>',
-    '<div class="row"><button class="soft go2" id="vSave">사진첩에 저장</button><button class="soft" id="vDel">지우기</button>')
+    '<p class="hint">아래 버튼을 누르면 사진첩에 저장돼요.</p>'
+    '<button class="soft go2" id="vSave" style="width:100%;margin:4px 0 10px">사진첩에 저장</button>')
 
 app_js = r"""<script>
 (function(){
@@ -56,3 +55,17 @@ sub("</body>", app_js)
 dst.parent.mkdir(parents=True, exist_ok=True)
 dst.write_text(s, encoding="utf-8")
 print("만듦:", dst, len(s), "글자")
+
+# 글꼴: 게임에 나오는 글자만 남겨 크기를 줄인다 (pip install fonttools, Jua-Regular.ttf 필요)
+font = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
+if font and font.exists():
+    import string, subprocess
+    chars = set(s) | set(string.printable) | set("0123456789월일시분장개")
+    txt = dst.parent.parent / "jua-chars.tmp"
+    txt.write_text("".join(sorted(c for c in chars if c.strip())), encoding="utf-8")
+    subprocess.run(["pyftsubset", str(font), f"--text-file={txt}", "--layout-features=*",
+                    f"--output-file={dst.parent / 'jua.ttf'}"], check=True)
+    txt.unlink()
+    print("글꼴 다시 만듦: jua.ttf")
+else:
+    print("글꼴은 그대로 (새 글자가 있으면: python3 android/tools/make_app_html.py Jua-Regular.ttf)")
